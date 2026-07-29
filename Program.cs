@@ -1,4 +1,6 @@
+using Microsoft.EntityFrameworkCore;
 using TheSevens.Components;
+using TheSevens.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,7 +12,38 @@ builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
+// On Render the connection comes from DATABASE_URL, locally from appsettings.
+string connectionString;
+var databaseUrl = Environment.GetEnvironmentVariable("DATABASE_URL");
+if (databaseUrl != null)
+{
+    // Convert Render's postgres://user:pass@host:port/db URL to Npgsql format.
+    var uri = new Uri(databaseUrl);
+    var userParts = uri.UserInfo.Split(':');
+    connectionString = $"Host={uri.Host};Port={uri.Port};Database={uri.AbsolutePath.TrimStart('/')};Username={userParts[0]};Password={userParts[1]};SSL Mode=Require;Trust Server Certificate=true";
+}
+else
+{
+    connectionString = builder.Configuration.GetConnectionString("Postgres")!;
+}
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(connectionString));
+
 var app = builder.Build();
+
+// Create the database table and add a couple workouts to test
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.EnsureCreated();
+    if (!db.Workouts.Any())
+    {
+        db.Workouts.Add(new Workout { Name = "Push Ups" });
+        db.Workouts.Add(new Workout { Name = "Squats" });
+        db.SaveChanges();
+    }
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
