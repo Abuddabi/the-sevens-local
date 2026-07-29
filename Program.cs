@@ -20,7 +20,8 @@ if (databaseUrl != null)
     // Convert Render's postgres://user:pass@host:port/db URL to Npgsql format.
     var uri = new Uri(databaseUrl);
     var userParts = uri.UserInfo.Split(':');
-    connectionString = $"Host={uri.Host};Port={uri.Port};Database={uri.AbsolutePath.TrimStart('/')};Username={userParts[0]};Password={userParts[1]};SSL Mode=Require;Trust Server Certificate=true";
+    var dbPort = uri.Port == -1 ? 5432 : uri.Port;
+    connectionString = $"Host={uri.Host};Port={dbPort};Database={uri.AbsolutePath.TrimStart('/')};Username={userParts[0]};Password={userParts[1]};SSL Mode=Require;Trust Server Certificate=true";
 }
 else
 {
