@@ -1,0 +1,22 @@
+@page "/workouts"
+@using TheSevens.Data
+@inject AppDbContext Db
+
+<h1>Workouts</h1>
+
+<ul>
+    @foreach (var workout in workouts)
+    {
+        <li>@workout.Name</li>
+    }
+</ul>
+
+@code {
+    private List<Workout> workouts = new List<Workout>();
+
+    protected override void OnInitialized()
+    {
+        // Read all workouts from the database
+        workouts = Db.Workouts.ToList();
+    }
+}
